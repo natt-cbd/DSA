@@ -173,13 +173,7 @@ void deletee(Tree *root, int data){
     
     struct Node *toDel = *root;
     
-    if(!toDel->right){
-        toDel = toDel->left;
-        free(toDel);
-    } else if(!toDel->left){
-        toDel = toDel->right;
-        free(toDel);
-    } else {
+    if(toDel->right && toDel->left){
         
         struct Node **succ = &(toDel)->right;
         struct Node **pred = &(toDel)->left;
@@ -202,6 +196,9 @@ void deletee(Tree *root, int data){
             *succ = (*succ)->right;
             free(temp);
         }
+    } else {
+        toDel = (!toDel->right) ? toDel->left: toDel->right;
+        free(toDel);
     }
 }
 
@@ -298,7 +295,7 @@ int main(){
     printf("Height is: %d", findHeight(root));
     
     printf("\n");
-    deletee(&root, 30);
+    deletee(&root, 50);
     deletee(&root, 90);
     printf("\n");
     inorder(root);
