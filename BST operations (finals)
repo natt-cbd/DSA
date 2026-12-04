@@ -1,344 +1,323 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <
-struct Node *createNode (int data)
-{
-    struct Node *newNode = malloc(sizeof(struct Node));
-    newNode->data = data;
-    newNode->left = NULL;
+#include<stdio.h>
+#include<stdlib.h>
+
+typedef struct Node {
+    int key;
+    struct Node *right, *left;
+} *Tree;
+
+struct Node *createNode(int data){
+    struct Node *newNode = malloc (sizeof(struct Node));
+    newNode->key = data;
     newNode->right = NULL;
+    newNode->left = NULL;
+    
     return newNode;
 }
 
-// all funcs recursive, non-recursive
-void insert (BST *root, int data)
-{
-    if(!*root)
-    {
+void insert (Tree *root, int data){
+    if(!(*root)){
         *root = createNode(data);
         return;
-    }
+    } 
     
-    if(data < (*root)->data)
-        insert(&(*root)->left, data);
-    else if(data > (*root)->data)
+    if(data > (*root)->key){
         insert(&(*root)->right, data);
+    } else if(data < (*root)->key){
+        insert(&(*root)->left, data);
+    } else {
+        return;
+    }
 }
 
-void insert2 (BST *root, int data)
-{
-    while(*root)
-    {
-        if(data < (*root)->data)
-        {
-            root = &(*root)->left;
-        }
-        else if(data > (*root)->data)
-        {
+void insert2 (Tree *root, int data){
+    while(*root){
+        if(data > (*root)->key){
             root = &(*root)->right;
-        }
-        else
-        {
+        } else if(data < (*root)->key){
+            root = &(*root)->left;
+        } else {
             return;
         }
     }
-    *root = createNode(data);
-}
-
-// recursive
-bool member (BST root, int key)
-{
-    if(!root) return false;
-    if(root->data == key) return true;
-    return (key < root->data) ? member(root->left, key) : member(root->right, key);
-}
-
-// non-recursive
-bool member2 (BST root, int key)
-{
-    if(!root) return false;
-    if(root->data == key) return true;
-    while(root)
-    {
-        if(key < root->data)
-        {
-            root = root->left;
-        }
-        else if(key > root->data)
-        {
-            root = root->right;
-        }
-        else
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-void delete (BST *root, int key)
-{
-    // search 
-    while(*root && (*root)->data != key)
-    {
-        if(key < (*root)->data)
-            root = &(*root)->left;
-        else if(key > (*root)->data)
-            root = &(*root)->right;
-    }
-    if(!*root) return;
     
-    // case 1: one child other child is NULL
-    struct Node *toDelete = *root;
-    if(!toDelete->left)
-    {
-        *root = toDelete->right;
-        free(toDelete);
-    }
-    else if(!toDelete->right)
-    {
-        *root = toDelete->left;
-        free(toDelete);
-        
-    }
-    else
-    {
-        // case 2: 2 children
-        struct Node **succ = &toDelete->right;
-        struct Node **pred = &toDelete->left;
-        
-        if(findHeight(*pred) > findHeight(*succ))
-        {
-            while((*pred)->right)
-            {
-                pred = &(*pred)->right; 
-            }
-            toDelete->data = (*pred)->data;
-            struct Node *temp = *pred;
-            *pred = temp->left;
-            free(temp);
-        }
-        
-        else
-        {
-            while((*succ)->left)
-            {
-                succ = &(*succ)->left; 
-            }
-            toDelete->data = (*succ)->data;
-            struct Node *temp = *succ;
-            *succ = temp->right;
-            free(temp);
-        }
-        
-    }
+    *root = createNode(data);
+    return;
 }
 
-void preorder (BST root)
-{
+void preorder(Tree root){
+    printf("PRE ORDER: ");
     if(!root) return;
-    printf("%d ", root->data);
-    preorder(root->left);
-    preorder(root->right);
-}
-
-void preorder2 (BST root)
-{
-    if(!root) return;
-    struct Node *stack[100];
+    
+    struct Node *stack[50];
     int top = -1;
     stack[++top] = root;
     
-    while(top != -1)
-    {
-        struct Node *curr = stack[top--];
-        printf("%d ", curr->data);
-        // push right first so left is popped first
-        if(curr->right)
+    while(top != -1){
+        struct Node *curr = stack[top--]; //pop
+        printf("%d ", curr->key); //print
+        
+        if(curr->right){
             stack[++top] = curr->right;
-        if(curr->left)
+        }
+        
+        if(curr->left){
             stack[++top] = curr->left;
+        }
     }
 }
 
-void inorder (BST root)
-{
+void inorder(Tree root){
+    printf("IN ORDER: ");
     if(!root) return;
-    inorder(root->left);
-    printf("%d ", root->data);
-    inorder(root->right);
-}
-
-void inorder2 (BST root)
-{
-    if(!root) return;
-    struct Node *stack[100];
+    
+    struct Node *stack[50];
     int top = -1;
+    
     struct Node *curr = root;
-    while(top != -1 || curr)
-    {
-        while(curr)
-        {
+    
+    while(top != -1 || curr){
+        while(curr){
             stack[++top] = curr;
             curr = curr->left;
         }
         
         curr = stack[top--];
-        printf("%d ", curr->data);
+        printf("%d ", curr->key);
         curr = curr->right;
+        
     }
 }
 
-void postorder (BST root) // two stack traversal
-{
+void postorder(Tree root){
+    printf("POST ORDER: ");
     if(!root) return;
-    postorder(root->left);
-    postorder(root->right);
-    printf("%d ", root->data);
-}
-
-void postorder2 (BST root)
-{
-    if(!root) return;
-    struct Node *stack1[100];
-    struct Node *stack2[100];
-    int top1 = -1, top2 = -1;
     
-    top1++;
-    stack1[top1] = root;
-    while(top1 != -1)
-    {
-        struct Node *curr = stack1[top1];
-        top1--;
-        top2++;
-        stack2[top2] = curr;
-        if(curr->left)
-        {
-            top1++;
-            stack1[top1] = curr->left;
+    struct Node *stack1[50];
+    struct Node *stack2[50];
+    int top1 = -1, top2 = -1;
+    stack1[++top1] = root;
+    
+    while(top1 != -1){
+        struct Node *curr = stack1[top1--];
+        stack2[++top2] = curr;
+        
+        if(curr->left){
+            stack1[++top1] = curr->left;
         }
         
-        if(curr->right)
-        {
-            top1++;
-            stack1[top1] = curr->right;
+        if(curr->right){
+            stack1[++top1] = curr->right;
         }
     }
     
-    while(top2 != -1)
-    {
-        printf("%d ", stack2[top2--]->data);
+    while(top2 != -1){
+        struct Node *curr = stack2[top2--];
+        printf("%d ", curr->key);
     }
 }
 
-int findHeight (struct Node *node)
-{
-    if(!node) return -1;
-    int leftheight = findHeight(node->left);
-    int rightheight = findHeight(node->right);
-    
-    if(leftheight < rightheight)
-        return rightheight + 1;
-    else
-        return leftheight + 1;
-}
-
-int findDepth (BST root, int key)
-{
-    int depth = 0;
-    struct Node* current = root;
-    
-    while (current)
-    {
-        if(key < current->data)
-            current = current->left;
-        else if(key > current->data)
-            current = current->right;
-        else if(current->data == key)
-            return depth;
-        depth++;
-    }
-    return -1;
-}
-
-void BFS (BST root)
-{
-    
+void BFS (Tree root){
+    printf("BFS:\n");
     if(!root) return;
     
-    const int capacity = 20;
-    struct Node *queue[capacity];
-    int front = 0;
-    int rear = 0;
+    int cap = 20;
+    struct Node *queue[cap];
+    int front = 0, rear = 0;
+    
     queue[rear] = root;
-    rear = (rear + 1) % capacity;
-    while(front != rear)
-    {
-        struct Node *curr = queue[front];
-        front = (front + 1) % capacity;
-        printf("%d ", curr->data);
-        if(curr->left)
-        {
-            queue[rear] = curr->left;
-            rear = (rear + 1) % capacity;    
+    rear = (rear + 1) % cap;
+    
+    while(front != rear){
+        for(int num = rear - front; num > 0; --num){
+            struct Node *curr = queue[front];
+            front = (front + 1) % cap;
+            printf("%d ", curr->key);
+            
+            if(curr->left){
+                queue[rear] = curr->left;
+                rear = (rear + 1) % cap;
+            }
+            
+            if(curr->right){
+                queue[rear] = curr->right;
+                rear = (rear + 1) % cap;
+            }
         }
-        if(curr->right)
-        {
-            queue[rear] = curr->right;
-            rear = (rear + 1) % capacity;
+        
+        printf("\n");
+    }
+}
+
+int findHeight(Tree root){
+    if(!root) return -1;
+    
+    int left = findHeight(root->left);
+    int right = findHeight(root->right);
+    
+    return 1 + ((right > left)? right: left);
+}
+
+void deletee(Tree *root, int data){
+    if(!(*root)) return;
+    
+    while(*root && (*root)->key != data){
+        if(data > (*root)->key){
+            root = &(*root)->right;
+        } else if(data < (*root)->key){
+            root = &(*root)->left;
         }
     }
     
-}
-
-int countNodes (BST root)
-{
-    if(root == NULL) return 0;
+    if(!(*root)) return;
     
-    return 1 + countNodes(root->left) + countNodes(root->right);
+    struct Node *toDel = *root;
+    
+    if(!toDel->right){
+        toDel = toDel->left;
+        free(toDel);
+    } else if(!toDel->left){
+        toDel = toDel->right;
+        free(toDel);
+    } else {
+        
+        struct Node **succ = &(toDel)->right;
+        struct Node **pred = &(toDel)->left;
+        if(findHeight((*root)->left) > findHeight((*root)->right)){
+            while((*pred)->right){
+                pred = &(*pred)->right;
+            }
+            
+            toDel->key = (*pred)->key;
+            struct Node *temp = *pred;
+            *pred = (*pred)->left;
+            free(temp);
+        } else {
+            while((*succ)->left){
+                succ = &(*succ)->left;
+            }
+            
+            toDel->key = (*succ)->key;
+            struct Node *temp = *succ;
+            *succ = (*succ)->right;
+            free(temp);
+        }
+    }
 }
 
-int countEdges (BST root)
-{
-    return (countNodes(root) > 0) ? countNodes(root) - 1 : 0;
+int findDepth(Tree root, int data){
+    if(!root) return -1;
+    int ctr = 0;
+    
+    while(root && root->key != data){
+        if(data > root->key){
+            root = root->right;
+            ctr++;
+        } else if (data < root->key){
+            root = root->left;
+            ctr++;
+        }
+    }
+    
+    if(!root) return -1;
+    return ctr;
+    
 }
 
-void freeTree(BST *root)
-{
-    if (!root || !*root) return;
-
-    freeTree(&(*root)->left);
-    freeTree(&(*root)->right);
-
-    free(*root);
-    *root = NULL;
+int countLeaves(Tree root){
+    if(!root) return 0;
+    
+    if(!root->right && !root->left){
+        return 1;
+    }
+    
+    return countLeaves(root->left) + countLeaves(root->right);
 }
 
-int main ()
-{
-    BST root = NULL;
+int interNodes(Tree root){
+    if(!root) return 0;
+    
+    if(!root->left && !root->right){
+        return 0;
+    }
+    
+    return 1 + interNodes(root->left) + interNodes(root->right);
+}
+
+void printLeaves(Tree root){
+    if(!root) return;
+    
+    if(!root->right && !root->left){
+        printf("%d ", root->key);
+    }
+    
+    printLeaves(root->left);
+    printLeaves(root->right);
+}
+
+void printInter(Tree root){
+    if(!root) return;
+    
+    if(root->right || root->left){
+        printf("%d ", root->key);
+    }
+    
+    printInter(root->left);
+    printInter(root->right);
+}
+
+int countALL(Tree root){
+    if(!root) return 0;
+    
+    return 1 + countALL(root->left) + countALL(root->right);
+}
+
+int main(){
+    Tree root = NULL;
+    
+    insert(&root, 50);
     insert(&root, 30);
+    insert(&root, 70);
     insert(&root, 20);
     insert(&root, 40);
-    insert2(&root, 15);
-    insert2(&root, 25);
+    insert2(&root, 60);
+    insert2(&root, 80);
     insert2(&root, 35);
-    insert2(&root, 50);
-    insert2(&root, 26);;
+    insert2(&root, 45);
+    insert2(&root, 65);
+    
     preorder(root);
     printf("\n");
-    preorder2(root);
-    printf("\n");
-    inorder2(root);
+    inorder(root);
     printf("\n");
     postorder(root);
     printf("\n");
-    postorder2(root);
-    printf("\n");
-    printf("%d\n", findHeight(root)); // 2 distance from the deepest leaf
-    printf("%d\n", findDepth(root, 50)); // distance from root
     BFS(root);
-    freeTree(&root);
+    printf("\n");
     
-    return 0;
+    printf("Height is: %d", findHeight(root));
+    
+    printf("\n");
+    deletee(&root, 30);
+    deletee(&root, 90);
+    printf("\n");
+    inorder(root);
+    
+    printf("\n");
+    printf("Height is: %d", findHeight(root));
+    printf("\n");
+    printf("Depth from node 40 is: %d", findDepth(root, 40));
+    printf("\n");
+    printf("The number of leaves are: %d", countLeaves(root));
+    printf("\n");
+    printf("The leaves are: ");
+    printLeaves(root);
+    printf("\n");
+    printf("The number of internal nodes are: %d", interNodes(root));
+    printf("\n");
+    printf("The internal nodes are: ");
+    printInter(root);
+    printf("\n");
+    printf("The number of all nodes in the tree is: %d", countALL(root));
+    
 }
