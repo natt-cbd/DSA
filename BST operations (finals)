@@ -158,6 +158,43 @@ int findHeight(Tree root){
     return 1 + ((right > left)? right: left);
 }
 
+int heightIT(Tree root){
+    if(!root) return -1;
+    int count = 0;
+    
+    int cap = 20;
+    struct Node *queue[cap];
+    int front = 0, rear = 0;
+    
+    queue[rear] = root;
+    rear = (rear + 1) % cap;
+    
+    while(front != rear){
+        for(int num = rear - front; num > 0; --num){
+            struct Node *curr = queue[front];
+            front = (front + 1) % cap;
+            printf("%d ", curr->key);
+            
+            if(curr->left){
+                queue[rear] = curr->left;
+                rear = (rear + 1) % cap;
+            }
+            
+            if(curr->right){
+                queue[rear] = curr->right;
+                rear = (rear + 1) % cap;
+            }
+            
+        }
+        
+        count++;
+        
+        printf("\n");
+    }
+    
+    return count;
+}
+
 void deletee(Tree *root, int data){
     if(!(*root)) return;
     
@@ -302,6 +339,8 @@ int main(){
     
     printf("\n");
     printf("Height is: %d", findHeight(root));
+    printf("\n");
+    printf("Height is (iterative): %d", heightIT(root));
     printf("\n");
     printf("Depth from node 40 is: %d", findDepth(root, 40));
     printf("\n");
