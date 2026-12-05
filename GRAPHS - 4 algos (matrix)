@@ -1,0 +1,317 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+
+#define INF 9999
+
+typedef struct {
+    int **adj; //2D matrix
+    int vertices; // number of vertices
+} Graph;
+
+typedef struct {
+    int to;
+    int from;
+    int weight;
+} Edge;
+
+void initGraph(Graph *g, int vertices){
+    
+    g->adj = malloc(sizeof(int *) * vertices); //allocate a row
+    for(int i = 0; i < vertices; ++i){
+        g->adj[i] = malloc(sizeof(int) * vertices); //allocate down for each col in the row
+    }
+    
+    for(int i = 0; i < vertices; ++i){
+        for(int j =0; j < vertices; ++j){
+            
+            if(i == j){
+                g->adj[i][j] = 0;
+            } else {
+                g->adj[i][j] = INF;
+            }
+        }
+    }
+    
+    g->vertices = vertices;
+}
+
+void insertE (Graph *g, int src, int dest, int weight){
+    if(src >= 0 && dest >= 0 && src < g->vertices && dest < g->vertices){
+        g->adj[src][dest] = weight;
+        g->adj[dest][src] = weight;
+    }
+}
+
+void deleteEdge (Graph *g, int src, int dest){
+    if(src >= 0 && dest >= 0 && src < g->vertices && dest < g->vertices){
+        g->adj[src][dest] = INF;
+        g->adj[dest][src] = INF;
+    }
+}
+
+int getDegree (Graph *g, int vertex){
+    int edge = 0;
+    
+    if(vertex >= 0 && vertex > g->vertices){
+        for(int i = 0; i < g->vertices; ++i){
+            for(int j = 0; j < g->vertices; ++j){
+                
+                if(g->adj[i][j] == 1) edge++;
+                
+            }
+        }
+    }
+    
+    return edge;
+}
+
+void printGraph(Graph graph)
+{
+    for(int i = 0; i < graph.vertices; ++i)
+    {
+        for(int j = 0; j < graph.vertices; ++j)
+        {
+            if(graph.adj[i][j] == INF) printf("INF  ");
+            else printf("%d    ", graph.adj[i][j]);
+        }
+        printf("\n");
+    }
+}
+
+void Dijkstra(Graph *g, int src, int dest){
+    int n = g->vertices;
+    bool visited[n];
+    int pred[n];
+    int dist[n];
+    
+    for(int i = 0; i < n; ++i){
+        visited[i] = false;
+        pred[i] = -1;
+        dist[i] = INF;
+    }
+    
+    dist[src] = 0;
+    
+    for(int i = 0; i < n; ++i){
+        
+        int smallest = -1;
+        for(int j = 0; j < n; ++j){
+            if(!visited[j] && dist[j] < INF && (smallest == -1 || dist[j] < dist[smallest])){
+                smallest = j;
+            }
+        }
+        
+        if(smallest == -1) break;
+        visited[smallest] = true;
+        
+        for(int k = 0; k < n; ++k){
+            int w = g->adj[smallest][k];
+            
+            if(!visited[k] && w != INF && smallest != k && dist[smallest] + w < dist[k]){
+                dist[k] = dist[smallest] + w;
+                pred[k] = smallest;
+            }
+        }
+    }
+    
+    if(dist[dest] == INF) return;
+    int i = dest;
+    while(i != -1){
+        printf("%d ", i);
+        i = pred[i];
+    }
+    printf("\n");
+    
+}
+
+void Prims(Graph *g, int src){
+    int n = g->vertices;
+    bool visited[n];
+    int parent[n];
+    int key[n];
+    
+    for(int i = 0; i < n; ++i){
+        visited[i] = false;
+        parent[i] = -1;
+        key[i] = INF;
+    }
+    
+    key[src] = 0;
+    
+    for(int i = 0; i < n; ++i){
+        int smallest = -1;
+        for(int j = 0; j < n; ++j){
+            if(!visited[j] && key[j] < INF && (smallest == -1 || key[j] < key[smallest]))
+            smallest = j;
+        }
+        
+        if(smallest == -1) break;
+        visited[smallest] = true;
+        
+        for(int k = 0; k < n; ++k){
+            int w = g->adj[smallest][k];
+            if(!visited[k] && w != INF && smallest != k && w < key[k]){
+                key[k] = w;
+                parent[k] = smallest;
+            }
+        }
+    }
+    
+    for(int i = 0; i < n; ++i){
+        if(i != src && parent[i] == -1){
+            return;
+        }
+    }
+    
+    int sum = 0;
+    for(int i = 0; i < n; ++i){
+        if(i == src) continue;
+        printf("%d -> %d: %d\n", parent[i], i, key[i]);
+        sum += key[i];
+    }
+    
+    printf("Total weight: %d\n", sum);
+}
+
+void insertE2(Graph *graph, int src, int dest, int weight)
+{
+    if(src >= 0 && src < graph->vertices && dest >= 0 && dest < graph->vertices)
+    {
+        graph->adj[src][dest] = weight;
+    }
+}
+
+void floydWarshall(Graph *g){
+    int n = g->vertices;
+    int dist[n][n];
+    
+    for(int i = 0; i < n; ++i){
+        for(int j = 0; j < n; ++j){
+            dist[i][j] = g->adj[i][j];
+        }
+    }
+    
+    for(int k = 0; k < n; ++k){
+        for(int from = 0; from < n; ++from){
+            for(int to = 0; to < n; ++to){
+                if(dist[from][k] != INF && dist[k][to] != INF && dist[from][k] + dist[k][to] < dist[from][to]){
+                    dist[from][to] = dist[from][k] + dist[k][to];
+                }
+            }
+        }
+    }
+    
+    for(int i = 0; i < n; ++i)
+    {
+        for(int j = 0; j < n; ++j)
+        {
+            if(dist[i][j] == INF) printf("INF  ");
+            else printf("%d    ", dist[i][j]);
+        }
+        printf("\n");
+    }
+}
+
+void Kruskal(Graph *g){
+    int n = g->vertices;
+    Edge allEdges[n * (n - 1) / 2];
+    int Allec = 0;
+    
+    for(int i = 0; i < n; ++i){
+        for(int j = i + 1; j < n; ++j){
+            if(g->adj[i][j] != INF){
+                allEdges[Allec].from = i;
+                allEdges[Allec].to = j;
+                allEdges[Allec++].weight = g->adj[i][j];
+            }
+        }
+    }
+    
+    for(int i = 0; i < Allec; ++i){
+        for(int j = 0; j < Allec - i - 1; ++j){
+            if(allEdges[j].weight > allEdges[j + 1].weight){
+                Edge temp = allEdges[j];
+                allEdges[j] = allEdges[j + 1];
+                allEdges[j + 1] = temp;
+            }
+        }
+    }
+    
+    int leader[n];
+    for(int i = 0; i < n; ++i){
+        leader[i] = i;
+    }
+    
+    Edge chosen[n - 1];
+    int choec = 0;
+    int total = 0;
+    
+    for(int i = 0; i < Allec && choec < n - 1; ++i){
+        int lfrom = allEdges[i].from;
+        while(leader[lfrom] != lfrom){
+            lfrom = leader[lfrom];
+        }
+        
+        int lto = allEdges[i].to;
+        while(leader[lto] != lto){
+            lto = leader[lto];
+        }
+        
+        if(lto != lfrom){
+            leader[lfrom] = lto;
+            chosen[choec++] = allEdges[i];
+            total += allEdges[i].weight;
+        }
+    }
+    
+    if(choec < n - 1) return;
+    
+    for(int i = 0; i < choec; i++)
+    {
+        printf("%d -> %d = %d\n", chosen[i].from, chosen[i].to, chosen[i].weight);
+    }
+    
+    printf("Total weight: %d\n", total);
+}
+
+int main(){
+    Graph graph;
+    initGraph(&graph, 6);
+    // insertEdge(&graph, 0, 1, 7);
+    // insertEdge(&graph, 0, 2, 3);
+    // insertEdge(&graph, 1, 3, 4);
+    // insertEdge(&graph, 1, 2, 2);
+    // insertEdge(&graph, 2, 3, 8);
+    // insertEdge(&graph, 2, 5, 6);
+    // insertEdge(&graph, 3, 4, 9);
+    // insertEdge(&graph, 3, 5, 1);
+    // insertEdge(&graph, 5, 4, 5);
+    
+    insertE(&graph, 0, 1, 7);
+    insertE(&graph, 0, 2, 3);
+    insertE(&graph, 1, 2, 2);
+    insertE(&graph, 1, 3, 4);
+    insertE(&graph, 2, 3, 8);
+    insertE(&graph, 3, 4, 1);
+    insertE(&graph, 2, 4, 6);
+    insertE(&graph, 4, 5, 5);
+    insertE(&graph, 3, 5, 9);
+    Dijkstra(&graph, 0, 5);
+    Prims(&graph, 0);
+    
+    Graph graph2;
+    initGraph(&graph2, 4);
+    insertE2(&graph2, 0, 1, 3);
+    insertE2(&graph2, 0, 3, 7);
+    insertE2(&graph2, 1, 0, 8);
+    insertE2(&graph2, 3, 0, 2);
+    insertE2(&graph2, 1, 2, 2);
+    insertE2(&graph2, 2, 3, 1);
+    insertE2(&graph2, 2, 0, 5);
+    floydWarshall(&graph2);
+    
+    Kruskal(&graph);
+    
+    // printGraph(graph);
+}
