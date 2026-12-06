@@ -15,84 +15,7 @@ typedef struct {
     int weight;
 } Edge;
 
-//for the heap
-typedef struct {
-    int vertex;
-    int dist;
-} HeapNode;
 
-typedef struct {
-    HeapNode *arr;
-    int size;
-    int capacity;
-} MinHeap;
-
-MinHeap* createMinHeap(int capacity) {
-    MinHeap *heap = malloc(sizeof(MinHeap));
-    heap->arr = malloc(sizeof(HeapNode) * capacity);
-    heap->size = 0;
-    heap->capacity = capacity;
-    return heap;
-}
-
-void swap(HeapNode *a, HeapNode *b) {
-    HeapNode temp = *a;
-    *a = *b;
-    *b = temp;
-}
-
-void minHeapifyUp(MinHeap *heap, int idx) {
-    int parent = (idx - 1) / 2;
-    while (idx > 0 && heap->arr[idx].dist < heap->arr[parent].dist) {
-        swap(&heap->arr[idx], &heap->arr[parent]);
-        idx = parent;
-        parent = (idx - 1) / 2;
-    }
-}
-
-void insertMinHeap(MinHeap *heap, int vertex, int dist) {
-    if (heap->size == heap->capacity) return; // Full
-    
-    // Put at the end, then bubble up
-    int idx = heap->size++;
-    heap->arr[idx].vertex = vertex;
-    heap->arr[idx].dist = dist;
-    
-    minHeapifyUp(heap, idx);
-}
-
-void minHeapifyDown(MinHeap *heap, int idx) {
-    int smallest = idx;
-    int left = 2 * idx + 1;
-    int right = 2 * idx + 2;
-    
-    if (left < heap->size && heap->arr[left].dist < heap->arr[smallest].dist)
-        smallest = left;
-        
-    if (right < heap->size && heap->arr[right].dist < heap->arr[smallest].dist)
-        smallest = right;
-        
-    if (smallest != idx) {
-        swap(&heap->arr[idx], &heap->arr[smallest]);
-        minHeapifyDown(heap, smallest);
-    }
-}
-
-HeapNode extractMin(MinHeap *heap) {
-    if (heap->size <= 0) {
-        return (HeapNode){-1, -1}; // Empty signal
-    }
-    
-    HeapNode root = heap->arr[0];
-    
-    // Move last element to root and shrink size
-    heap->arr[0] = heap->arr[--heap->size];
-    minHeapifyDown(heap, 0);
-    
-    return root;
-}
-
-// for pqueue ni used in dijkstra ^^
 
 void initGraph (Graph *graph, int vertices)
 {
@@ -114,16 +37,20 @@ void initGraph (Graph *graph, int vertices)
     graph->vertices = vertices;
 }
 
-void insertE (Graph *g, int src, int dest, int weight){
-    if(src >= 0 && dest >= 0 && src < g->vertices && dest < g->vertices){
-        g->adj[src][dest] = weight;
-        g->adj[dest][src] = weight;
+void insertE (Graph *graph, int src, int dest, int weight)
+{
+    if(src >= 0 && src < graph->vertices && dest >= 0 && dest < graph->vertices)
+    {
+        graph->adj[src][dest] = weight;
+        graph->adj[dest][src] = weight;
     }
 }
 
-void insertE2 (Graph *g, int src, int dest, int weight){
-    if(src >= 0 && dest >= 0 && src < g->vertices && dest < g->vertices){
-        g->adj[src][dest] = weight;
+void insertE2(Graph *graph, int src, int dest, int weight)
+{
+    if(src >= 0 && src < graph->vertices && dest >= 0 && dest < graph->vertices)
+    {
+        graph->adj[src][dest] = weight;
     }
 }
 
@@ -136,6 +63,22 @@ void deleteE (Graph *graph, int src, int dest)
     }
 }
 
+bool member(Graph *graph, int src, int dest)
+{
+    if(src >= 0 && src < graph->vertices && dest >= 0 && dest < graph->vertices)
+        return graph->adj[src][dest] == 1;
+    return false;
+}
+
+int getDegree(Graph *g, int vertex){
+    if (vertex < 0 || vertex >= g->vertices) return 0;
+    
+    int ctr = 0;
+    for(int i = 0; i < g->vertices; ++i){
+        if(g->adj[vertex][i] != INF && g->adj[vertex][i] != 0) ctr++;
+    }
+    return ctr;
+}
 
 void printGraph(Graph graph)
 {
@@ -149,14 +92,141 @@ void printGraph(Graph graph)
     }
 }
 
-void Dijkstra (Graph *g, int src, int dest)
+
+// TRAVERSALS (DFS & BFS)
+
+void DFS (Graph *graph, int startVertex)
 {
-    int n = g->vertices;
+    if(startVertex < 0 || startVertex >= graph->vertices) return;
+    bool *visited = calloc(graph->vertices, sizeof(bool));
+    int stack[graph->vertices];
+    int top = -1;
+    stack[++top] = startVertex;
+    
+    while(top != -1)
+    {
+        int curr = stack[top--]; 
+        if(!visited[curr]) 
+        {
+            printf("%d ", curr);
+            visited[curr] = true;
+        }
+        
+        for(int i = graph->vertices - 1; i >= 0; --i)
+        {
+            if(graph->adj[curr][i] != INF && curr != i && !visited[i])
+            {
+                stack[++top] = i;
+            }
+        }
+    }
+    free(visited);
+}
+
+void BFS (Graph *graph, int startVertex)
+{
+    if(startVertex < 0 || startVertex >= graph->vertices) return;
+    bool *visited = calloc(graph->vertices, sizeof(bool));
+    int queue[graph->vertices];
+    int front = 0, rear = 0;
+    queue[rear++] = startVertex;
+    visited[startVertex] = true;
+    
+    while(front < rear)
+    {
+        int curr = queue[front++]; 
+        printf("%d ", curr);
+        
+        for(int i = 0; i < graph->vertices; ++i)
+        {
+            if(graph->adj[curr][i] != INF && curr != i && !visited[i])
+            {
+                queue[rear++] = i;
+                visited[i] = true;
+            }
+        }
+    }
+    free(visited);
+}
+
+
+// SHORTEST PATH HELPERS & DIJKSTRA (ARRAY & PQ)
+
+typedef struct {
+    int vertex;
+    int dist;
+} HeapNode;
+
+typedef struct {
+    HeapNode *arr;
+    int size;
+    int capacity;
+} MinHeap;
+
+MinHeap* createMinHeap(int capacity) {
+    MinHeap *heap = malloc(sizeof(MinHeap));
+    heap->arr = malloc(sizeof(HeapNode) * capacity);
+    heap->size = 0;
+    heap->capacity = capacity;
+    return heap;
+}
+
+void insertMinHeap(MinHeap *heap, int vertex, int dist) {
+    if (heap->size == heap->capacity) return;
+    int idx = heap->size++;
+    heap->arr[idx].vertex = vertex;
+    heap->arr[idx].dist = dist;
+    
+    while (idx > 0) {
+        int parent = (idx - 1) / 2;
+        if (heap->arr[idx].dist < heap->arr[parent].dist) {
+            HeapNode temp = heap->arr[idx];
+            heap->arr[idx] = heap->arr[parent];
+            heap->arr[parent] = temp;
+            idx = parent;
+        } else {
+            break;
+        }
+    }
+}
+
+HeapNode extractMin(MinHeap *heap) {
+    HeapNode root = heap->arr[0];
+    heap->arr[0] = heap->arr[--heap->size];
+    
+    int idx = 0;
+    while (2 * idx + 1 < heap->size) {
+        int smallest = idx;
+        int left = 2 * idx + 1;
+        int right = 2 * idx + 2;
+        
+        if (left < heap->size && heap->arr[left].dist < heap->arr[smallest].dist)
+            smallest = left;
+        if (right < heap->size && heap->arr[right].dist < heap->arr[smallest].dist)
+            smallest = right;
+            
+        if (smallest != idx) {
+            HeapNode temp = heap->arr[idx];
+            heap->arr[idx] = heap->arr[smallest];
+            heap->arr[smallest] = temp;
+            idx = smallest;
+        } else {
+            break;
+        }
+    }
+    return root;
+}
+
+// Array-based Dijkstra
+void Dijkstra (Graph *graph, int src, int dest)
+{
+    int n = graph->vertices;
     bool visited[n];
     int pred[n];
     int dist[n];
     
-    for(int i = 0; i < n; ++i){
+    for(int i = 0; i < n; ++i)
+    {
         visited[i] = false;
         pred[i] = -1;
         dist[i] = INF;
@@ -164,21 +234,24 @@ void Dijkstra (Graph *g, int src, int dest)
     
     dist[src] = 0;
     
-    for(int i = 0; i < n; ++i){
+    for(int i = 0; i < n; ++i)
+    {
         int smallest = -1;
-        for(int j = 0; j < n; ++j){
-            if(!visited[j] && dist[j] < INF && (smallest == -1 || dist[j] < dist[smallest])){
+        for(int j = 0; j < n; ++j)
+        {
+            if(!visited[j] && dist[j] < INF && (smallest == -1 || dist[j] < dist[smallest]))
                 smallest = j;
-            }
         }
         
         if(smallest == -1) break;
         visited[smallest] = true;
         
-        for(int k = 0; k < n; ++k){
-            int w = g->adj[smallest][k];
-            if(!visited[k] && w != INF && smallest != k && dist[smallest] + w < dist[k]){
-                dist[k] = dist[smallest] + w ;
+        for(int k = 0; k < n; k++)
+        {
+            int w = graph->adj[smallest][k];
+            if(!visited[k] && w != INF && smallest != k && dist[smallest] + w < dist[k])
+            {
+                dist[k] = dist[smallest] + w;
                 pred[k] = smallest;
             }
         }
@@ -186,7 +259,6 @@ void Dijkstra (Graph *g, int src, int dest)
     
     if(dist[dest] == INF) return;
     
-    
     int i = dest;
     while(i != -1)
     {
@@ -196,9 +268,10 @@ void Dijkstra (Graph *g, int src, int dest)
     printf("\n");
 }
 
-void DijPQueue (Graph *g, int src, int dest)
+// Priority Queue Dijkstra
+void DijPQueue(Graph *graph, int src, int dest)
 {
-    int n = g->vertices;
+    int n = graph->vertices;
     bool visited[n];
     int pred[n];
     int dist[n];
@@ -210,29 +283,33 @@ void DijPQueue (Graph *g, int src, int dest)
     }
     
     dist[src] = 0;
-    
-    MinHeap *heap = createMinHeap(n);
+    MinHeap *heap = createMinHeap(n * n);
     insertMinHeap(heap, src, 0);
     
     while(heap->size > 0){
         HeapNode smallest = extractMin(heap);
-        int index = smallest.vertex;
+        int u = smallest.vertex;
         
-        if(visited[index]) continue;
-        visited[index] = true;
+        if(visited[u]) continue;
+        visited[u] = true;
         
-        for(int k = 0; k < n; ++k){
-            int w = g->adj[index][k];
-            
-            if(!visited[k] && w != INF && index != k && dist[index] + w < dist[k]){
-                dist[k] = dist[index] + w;
-                pred[k] = index;
-                insertMinHeap(heap, k, dist[k]);
+        for(int v = 0; v < n; ++v){
+            if(graph->adj[u][v] != INF && !visited[v]){
+                int weight = graph->adj[u][v];
+                if(dist[u] + weight < dist[v]){
+                    dist[v] = dist[u] + weight;
+                    pred[v] = u;
+                    insertMinHeap(heap, v, dist[v]);
+                }
             }
         }
     }
     
-    if(dist[dest] == INF) return;
+    if(dist[dest] == INF) {
+        free(heap->arr);
+        free(heap);
+        return;
+    }
     
     int i = dest;
     while(i != -1)
@@ -241,79 +318,29 @@ void DijPQueue (Graph *g, int src, int dest)
         i = pred[i];
     }
     printf("\n");
+    
+    free(heap->arr);
+    free(heap);
 }
 
-void Prims(Graph *g, int src)
+void floydWarshall (Graph *graph)
 {
-    int n = g->vertices;
-    bool visited[n];
-    int parent[n];
-    int key[n];
-    
-    for(int i = 0; i < n; ++i){
-        visited[i] = false;
-        parent[i] = -1;
-        key[i] = INF;
-    }
-    
-    key[src] = 0;
-    
-    for(int i = 0; i < n; ++i){
-        int smallest = -1;
-        for(int j = 0; j < n; ++j){
-            if(!visited[j] && key[j] < INF && (smallest == -1 || key[j] < key[smallest])){
-                smallest = j;
-            }
-        }
-        
-        if(smallest == -1) break;
-        visited[smallest] = true;
-        
-        for(int k = 0; k < n; ++k){
-            int w = g->adj[smallest][k];
-            if(!visited[k] && w != INF && smallest != k && w < key[k]){
-                key[k] = w ;
-                parent[k] = smallest;
-            }
-        }
-    }
-    
-    for(int i = 0; i < n; ++i){
-        if(i != src && parent[i] == -1){
-            return;
-        }
-    }
-    
-    int sum = 0;
-    for(int i = 0; i < n; ++i)
-    {
-        if(i == src) continue;
-        printf("%d -> %d = %d\n", parent[i], i, key[i]);
-        sum += key[i];
-    }
-    
-    printf("Total weight: %d\n", sum);
-}
-
-void floydWarshall (Graph *g)
-{
-    int n = g->vertices;
-    
+    int n = graph->vertices;
     int dist[n][n];
     
     for(int i = 0; i < n; ++i)
     {
         for(int j = 0; j < n; ++j)
         {
-            dist[i][j] = g->adj[i][j];
+            dist[i][j] = graph->adj[i][j];
         }
     }
     
     for(int k = 0; k < n; ++k)
     {
-        for(int from = 0; from < n; ++from) // from
+        for(int from = 0; from < n; ++from)
         {
-            for(int to = 0; to < n; ++to) // to
+            for(int to = 0; to < n; ++to)
             {
                 if(dist[from][k] != INF && dist[k][to] != INF && dist[from][k] + dist[k][to] < dist[from][to])
                 {
@@ -336,28 +363,213 @@ void floydWarshall (Graph *g)
     }
 }
 
-void Kruskal (Graph *g)
+
+// MINIMUM SPANNING TREE (PRIM & KRUSKAL)
+
+void Prims(Graph *graph, int src)
 {
-    int n = g->vertices;
-    Edge allEdges[n * (n - 1)/2];
-    int allec = 0;
+    int n = graph->vertices;
+    bool visited[n];
+    int parent[n];
+    int key[n];
     
-    for(int i = 0; i < n; ++i){
-        for(int j = i + 1; j < n; ++j){
-            if(g->adj[i][j] != INF){
-                allEdges[allec].from = i;
-                allEdges[allec].to = j;
-                allEdges[allec++].weight = g->adj[i][j];
+    for(int i = 0; i < n; ++i)
+    {
+        visited[i] = false;
+        parent[i] = -1;
+        key[i] = INF;
+    }
+    
+    key[src] = 0;
+    
+    for(int i = 0; i < n; ++i)
+    {
+        int smallest = -1;
+        for(int j = 0; j < n; ++j)
+        {
+            if(!visited[j] && key[j] < INF && (smallest == -1 || key[j] < key[smallest]))
+                smallest = j;
+        }
+        
+        if(smallest == -1) break;
+        visited[smallest] = true;
+        
+        for(int k = 0; k < n; k++)
+        {
+            int w = graph->adj[smallest][k];
+            if(!visited[k] && w != INF && smallest != k && w < key[k])
+            {
+                key[k] = w;
+                parent[k] = smallest;
             }
         }
     }
     
-    for(int i = 0; i < n; ++i){
-        for(int j = 0; j < allec - i - 1; ++j){
-            if(allEdges[j].weight > allEdges[j + 1].weight){
+    for(int i = 0; i < n; ++i)
+    {
+        if(i != src && parent[i] == -1) return;
+    }
+    
+    int sum = 0;
+    for(int i = 0; i < n; ++i)
+    {
+        if(i == src) continue;
+        printf("%d -> %d = %d\n", parent[i], i, key[i]);
+        sum += key[i];
+    }
+    printf("Total weight: %d\n", sum);
+}
+
+// Array-Based Kruskal
+void Kruskal (Graph *graph)
+{
+    int n = graph->vertices;
+    Edge allEdges[n * (n - 1) / 2];
+    int allEdgeCount = 0;
+    
+    for(int i = 0; i < n; ++i)
+    {
+        for(int j = i + 1; j < n; ++j)
+        {
+            if(graph->adj[i][j] != INF)
+            {
+                allEdges[allEdgeCount].from = i;
+                allEdges[allEdgeCount].to = j;
+                allEdges[allEdgeCount++].weight = graph->adj[i][j];
+            }
+        }
+    }
+    
+    for(int i = 0; i < allEdgeCount - 1; ++i)
+    {
+        for(int j = 0; j < allEdgeCount - i - 1; ++j)
+        {
+            if(allEdges[j].weight > allEdges[j + 1].weight)
+            {
                 Edge temp = allEdges[j];
                 allEdges[j] = allEdges[j + 1];
                 allEdges[j + 1] = temp;
+            }
+        }
+    }
+    
+    int leader[n];
+    for(int i = 0; i < n; ++i) leader[i] = i;
+    
+    Edge chosen[n - 1];
+    int chosenEdgeCount = 0;
+    int total = 0;
+    
+    for(int i = 0; i < allEdgeCount && chosenEdgeCount < n - 1; ++i)
+    {
+        int leaderFrom = allEdges[i].from;
+        while(leader[leaderFrom] != leaderFrom) leaderFrom = leader[leaderFrom];
+        
+        int leaderTo = allEdges[i].to;
+        while(leader[leaderTo] != leaderTo) leaderTo = leader[leaderTo];
+        
+        if(leaderFrom != leaderTo)
+        {
+            leader[leaderFrom] = leaderTo;
+            chosen[chosenEdgeCount++] = allEdges[i];
+            total += allEdges[i].weight;
+        }
+    }
+
+    if(chosenEdgeCount < n - 1) return;
+    
+    for(int i = 0; i < chosenEdgeCount; i++)
+    {
+        printf("%d -> %d = %d\n", chosen[i].from, chosen[i].to, chosen[i].weight);
+    }
+    printf("Total weight: %d\n", total);
+}
+
+
+// PRIORITY QUEUE HELPERS FOR KRUSKAL (KrusPQ)
+
+typedef struct {
+    Edge *arr;
+    int size;
+    int capacity;
+} EdgeMinHeap;
+
+EdgeMinHeap* createEdgeMinHeap(int capacity) {
+    EdgeMinHeap *heap = malloc(sizeof(EdgeMinHeap));
+    heap->arr = malloc(sizeof(Edge) * capacity);
+    heap->size = 0;
+    heap->capacity = capacity;
+    return heap;
+}
+
+void insertEdgeMinHeap(EdgeMinHeap *heap, Edge e) {
+    if (heap->size == heap->capacity) return;
+    int idx = heap->size++;
+    heap->arr[idx] = e;
+    
+    while (idx > 0) {
+        int parent = (idx - 1) / 2;
+        if (heap->arr[idx].weight < heap->arr[parent].weight) {
+            Edge temp = heap->arr[idx];
+            heap->arr[idx] = heap->arr[parent];
+            heap->arr[parent] = temp;
+            idx = parent;
+        } else {
+            break;
+        }
+    }
+}
+
+Edge extractMinEdge(EdgeMinHeap *heap) {
+    Edge root = heap->arr[0];
+    heap->arr[0] = heap->arr[--heap->size];
+    
+    int idx = 0;
+    while (2 * idx + 1 < heap->size) {
+        int smallest = idx;
+        int left = 2 * idx + 1;
+        int right = 2 * idx + 2;
+        
+        if (left < heap->size && heap->arr[left].weight < heap->arr[smallest].weight)
+            smallest = left;
+        if (right < heap->size && heap->arr[right].weight < heap->arr[smallest].weight)
+            smallest = right;
+            
+        if (smallest != idx) {
+            Edge temp = heap->arr[idx];
+            heap->arr[idx] = heap->arr[smallest];
+            heap->arr[smallest] = temp;
+            idx = smallest;
+        } else {
+            break;
+        }
+    }
+    return root;
+}
+
+int findRoot(int leader[], int i) {
+    while (leader[i] != i) {
+        i = leader[i];
+    }
+    return i;
+}
+
+// Priority Queue Version of Kruskal
+void KrusPQ (Graph *g)
+{
+    int n = g->vertices;
+    EdgeMinHeap *edmin = createEdgeMinHeap(n * (n - 1) / 2);
+    
+    for(int i = 0; i < n; ++i){
+        for(int j = i + 1; j < n; ++j){
+            if(g->adj[i][j] != INF){
+                
+                Edge ed;
+                ed.from = i;
+                ed.to = j;
+                ed.weight = g->adj[i][j];
+                
+                insertEdgeMinHeap(edmin, ed);
             }
         }
     }
@@ -371,26 +583,27 @@ void Kruskal (Graph *g)
     int choec = 0;
     int total = 0;
     
-    for(int i = 0; i < allec && choec < n - 1; ++i){
-        int lfrom = allEdges[i].from;
-        while(leader[lfrom] != lfrom){
-            lfrom = leader[lfrom];
-        }
+    while (edmin->size > 0 && choec < n - 1) {
+        Edge min = extractMinEdge(edmin);
         
-        int lto = allEdges[i].to;
-        while(leader[lto] != lto){
-            lto = leader[lto];
-        }
+        int leaderFrom = min.from;
+        while(leader[leaderFrom] != leaderFrom) leaderFrom = leader[leaderFrom];
         
-        if(lto != lfrom){
-            leader[lfrom] = lto;
-            chosen[choec++] = allEdges[i];
-            total += allEdges[i].weight;
+        int leaderTo = min.to;
+        while(leader[leaderTo] != leaderTo) leaderTo = leader[leaderTo];
+        
+        if(leaderFrom != leaderTo){
+            leader[leaderFrom] = leaderTo;
+            chosen[choec++] = min;
+            total += min.weight;
         }
     }
     
-    if(choec < n - 1) return;
-    
+    if(choec < n - 1) {
+        free(edmin->arr);
+        free(edmin);
+        return;
+    }
     
     for(int i = 0; i < choec; i++)
     {
@@ -398,62 +611,9 @@ void Kruskal (Graph *g)
     }
     
     printf("Total weight: %d\n", total);
-}
-
-//Traversals
-void DFS(Graph *g, int start){
-    int *visited = calloc(sizeof(int) , g->vertices);
-    int stack[100];
-    int top = -1;
-    stack[++top] = start;
     
-    while(top != -1){
-        int curr = stack[top--];
-        if(!visited[curr]){
-            printf("%d ", curr);
-            visited[curr] = true;
-        }
-        
-        for(int i = g->vertices; i >= 0; --i){
-            if(g->adj[curr][i] == 1 && !visited[i]){
-                stack[++top] = i;
-            }
-        }
-    }
-}
-
-void BFS(Graph *g, int start){
-    int *visited = calloc(sizeof(int), g->vertices);
-    int queue[20];
-    int front = -1, rear = -1;
-    queue[++rear] = start;
-    
-    while(front < rear){
-        int curr = queue[++front];
-        if(!visited[curr]){
-            printf("%d ", curr);
-            visited[curr] = true;
-        }
-        
-        for(int i = 0; i < g->vertices; ++i){
-            if(!visited[i] && g->adj[curr][i] == 1){
-                queue[++rear] = i;
-            }
-        }
-    }
-}
-
-int getDegree(Graph *g, int vertex){
-    
-    if (vertex < 0 || vertex >= g->vertices) return 0;
-    
-    int ctr = 0;
-    
-    for(int i = 0; i < g->vertices; ++i){
-        if(g->adj[vertex][i] == 1) ctr ++;
-    }
-    
-    return ctr;
+    free(edmin->arr);
+    free(edmin);
 }
 
 int main () {
@@ -485,6 +645,7 @@ int main () {
     
     
     Kruskal(&graph);
+    KrusPQ(&graph);
     
     Graph graph3;
     initGraph(&graph3, 5);
